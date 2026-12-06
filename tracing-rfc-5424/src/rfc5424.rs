@@ -626,14 +626,12 @@ impl SyslogFormatter for Rfc5424 {
                 }
 
                 // Optionally include module path
-                if has_module {
-                    if let Some(module_path) = module {
-                        let escaped = module_path
-                            .replace('\\', "\\\\")
-                            .replace('"', "\\\"")
-                            .replace(']', "\\]");
-                        buf.put_slice(format!(" module=\"{}\"", escaped).as_bytes());
-                    }
+                if has_module && let Some(module_path) = module {
+                    let escaped = module_path
+                        .replace('\\', "\\\\")
+                        .replace('"', "\\\"")
+                        .replace(']', "\\]");
+                    buf.put_slice(format!(" module=\"{}\"", escaped).as_bytes());
                 }
 
                 // Optionally include file and line

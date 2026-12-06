@@ -1,7 +1,11 @@
-# This is the continuous integration job for `syslog-tracing`. It runs on
-# Ubuntu, using three versions of Rust: a "pined" least supported version,
-# the current stable version and the current nightly version. After building,
-# it will run the unit test suite as well as Autotools' `distcheck`.
+# This is the continuous integration job for `syslog-tracing`.
+
+# It runs on Ubuntu, using three versions of Rust: a "pinned", least
+# supported version, a reasonably recent stable version and the
+# corresponding nightly version. I've learned the hard way to be
+# explicit about versions throughout.
+#
+# After building, it will run the unit & integration test suites.
 name: Continuous Integration
 
 on:
@@ -21,17 +25,16 @@ jobs:
           - pinned
           - stable
           - nightly
-        os: [ubuntu-22.04]
+        os: [ubuntu-26.04]
         include:
         - rust-build: pinned
-          os: ubuntu-22.04
-          rust: 1.83
+          # We need 1.85 in order to support the 2024 edition, but
+          # 1.88 for a few of our dependencies.
+          rust: 1.88
         - rust-build: stable
-          os: ubuntu-22.04
-          rust: stable
+          rust: 1.100.0
         - rust-build: nightly
-          os: ubuntu-22.04
-          rust: nightly
+          rust: nightly-2026-11-09
     runs-on: ${{ matrix.os }}
     env:
       RUST_BACKTRACE: 1
@@ -44,11 +47,12 @@ jobs:
       uses: dtolnay/rust-toolchain@master
       with:
         toolchain: ${{ matrix.rust }}
+        components: "clippy, rustfmt"
 
     - name: Install tools
       shell: bash
       run: |
-        rustup component add clippy
+        set -euxo pipefail
         rustup target add x86_64-unknown-linux-musl
         sudo apt-get install ripgrep
 
