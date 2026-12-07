@@ -6,12 +6,12 @@
 // GNU General Public License as published by the Free Software Foundation, either version 3 of the
 // License, or (at your option) any later version.
 //
-// mpdpopm is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even
-// the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General
-// Public License for more details.
+// syslog-tracing is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
+// without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
 //
-// You should have received a copy of the GNU General Public License along with mpdpopm.  If not,
-// see <http://www.gnu.org/licenses/>.
+// You should have received a copy of the GNU General Public License along with syslog-tracing. If
+// not, see <http://www.gnu.org/licenses/>.
 
 //! # General tracing-rfc-5424 Documenation
 //!
@@ -26,17 +26,17 @@
 //!
 //! [Event]: tracing::Event
 //!
-//! 1. formatting the [Event] to a textual message (and syslog-compliant verbosity level)
+//! 1. formatting the [Event] to a textual message and syslog-compliant verbosity level
 //! 2. incorporating that message into a syslog packet compliant with your daemon’s implementation
 //! 3. transporting that packet to your daemon
 //!
 //! ### Formatting a Tracing Event
 //!
 //! Trait [TracingFormatter] defines the process of converting tracing [Span]s & [Event]s to
-//! UTF-8-encoded strings & syslog priorities. Both RFCs [3164] & [5424] see the "message"” as
+//! UTF-8-encoded strings & syslog priorities. Both RFCs [3164] & [5424] see the "message" as
 //! free-form text; their differences seem to come-down to the details of textual encoding.
 //! Therefore, this trait concerns itself simply with translating from tracing entities to a
-//! UTF-8-encoded message.
+//! UTF-8-encoded string.
 //!
 //! [TracingFormatter]: crate::tracing::TracingFormatter
 //!
@@ -51,7 +51,7 @@
 //! [SyslogFormatter] is the trait that governs taking a Level, textual message & timestamp and
 //! formatting it to an implementation-defined type (that must deref to `[u8]`) that represents the
 //! syslog packet. This crate provides implementations that will produce messages compliant with
-//! RFC [3164] & [5424].
+//! RFCs [3164] & [5424].
 //!
 //! [SyslogFormatter]: crate::formatter::SyslogFormatter
 //!
@@ -84,7 +84,7 @@
 //!
 //! [Layer] implements [tracing_subscriber::layer::Layer], so it can be "stacked" on top of other
 //! layers in your tracing [Subscriber]. When added to a [Subscriber] in this way, it will be
-//! informed of tracing events and given the opportunity to do somethign with them. At the time of
+//! informed of tracing events and given the opportunity to do something with them. At the time of
 //! this writing, it only handles [Event]s, though I'd like to add support for other tracing
 //! primitives, such as [Span]s. When it receives an [Event], it hands it to its "tracing formatter"
 //! to get a textual message representing the [Event], along with a syslog-compliant Level. It hands
@@ -92,6 +92,7 @@
 //! to its [Transport] implementation.
 //!
 //! [Subscriber]: tracing::Subscriber
+//! [tracing_subscriber::layer::Layer]: tracing_subscriber::layer::Layer
 //!
 //! ## Tracing Metadata
 //!
