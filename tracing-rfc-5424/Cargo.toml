@@ -31,4 +31,4 @@ tracing-subscriber = { version = "0.3.22", default-features = false, features = 
 
 [dev-dependencies]
 syslog_rfc5424 = "0.9"
-tracing-subscriber = { version = "0.3.22", default-features = false, features = ["registry"] }
+tracing-subscriber = { version = "0.3.22", default-features = false, features = ["fmt", "registry"] }

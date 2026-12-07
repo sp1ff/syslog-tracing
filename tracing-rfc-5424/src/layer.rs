@@ -22,6 +22,8 @@
 //! [`TracingFormatter`], [`SyslogFormatter`] and [`Transport`] traits for themselves & provide
 //! their own implementations.
 
+use std::result::Result as StdResult;
+
 use crate::{
     formatter::SyslogFormatter,
     rfc3164::Rfc3164,
@@ -94,7 +96,7 @@ impl std::fmt::Debug for Error {
 
 impl std::error::Error for Error {}
 
-pub type Result<T> = std::result::Result<T, Error>;
+pub type Result<T> = StdResult<T, Error>;
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 //                                          struct Layer                                          //
@@ -111,6 +113,7 @@ pub struct Layer<S, F1: SyslogFormatter, F2: TracingFormatter<S>, T: Transport<F
 where
     S: tracing::Subscriber + for<'a> tracing_subscriber::registry::LookupSpan<'a>,
 {
+    log_internal_errors: bool,
     syslog_formatter: F1,
     tracing_formatter: F2,
     transport: T,
@@ -138,7 +141,52 @@ where
     /// port 514 on localhost
     pub fn try_default() -> Result<Self> {
         Ok(Layer {
+            log_internal_errors: true,
             syslog_formatter: Rfc5424::default(),
+            tracing_formatter: TrivialTracingFormatter::default(),
+            transport: UdpTransport::local().map_err(|err| Error::Transport {
+                source: Box::new(err),
+                back: Backtrace::new(),
+            })?,
+            subscriber_type: std::marker::PhantomData,
+        })
+    }
+}
+
+#[cfg(unix)]
+impl<S> Layer<S, Rfc5424, TrivialTracingFormatter, UnixSocket>
+where
+    S: tracing::Subscriber + for<'a> tracing_subscriber::registry::LookupSpan<'a>,
+{
+    /// Attempt to construct a [`Layer`] that will send RFC5424-compliant syslog messages via UDP to
+    /// a local Unix domain socket
+    pub fn try_default() -> Result<Self> {
+        Ok(Layer {
+            log_internal_errors: true,
+            syslog_formatter: Rfc5424::default(),
+            tracing_formatter: TrivialTracingFormatter::default(),
+            transport: UnixSocket::try_default().map_err(|err| Error::Transport {
+                source: Box::new(err),
+                back: Backtrace::new(),
+            })?,
+            subscriber_type: std::marker::PhantomData,
+        })
+    }
+}
+
+impl<S> Layer<S, Rfc3164, TrivialTracingFormatter, UdpTransport>
+where
+    S: tracing::Subscriber + for<'a> tracing_subscriber::registry::LookupSpan<'a>,
+{
+    /// Attempt to construct a Layer that will send RFC3164-compliant syslog messages via datagrams
+    /// to the Unix socket at `/dev/log` on localhost
+    pub fn try_default() -> Result<Self> {
+        Ok(Layer {
+            log_internal_errors: true,
+            syslog_formatter: Rfc3164::try_default().map_err(|err| Error::Format {
+                source: Box::new(err),
+                back: Backtrace::new(),
+            })?,
             tracing_formatter: TrivialTracingFormatter::default(),
             transport: UdpTransport::local().map_err(|err| Error::Transport {
                 source: Box::new(err),
@@ -169,6 +217,7 @@ where
     /// to the Unix socket at `/dev/log` on localhost
     pub fn try_default() -> Result<Self> {
         Ok(Layer {
+            log_internal_errors: true,
             syslog_formatter: Rfc3164::try_default().map_err(|err| Error::Format {
                 source: Box::new(err),
                 back: Backtrace::new(),
@@ -188,8 +237,10 @@ where
     S: tracing::Subscriber + for<'a> tracing_subscriber::registry::LookupSpan<'a>,
 {
     /// construct Layer with custom inners
+    // Changing the signature to include `log_internal_errors` would be a breaking change
     pub fn new(syslog_formatter: Rfc5424, tracing_formatter: TF, transport: T) -> Self {
         Layer {
+            log_internal_errors: true,
             syslog_formatter,
             tracing_formatter,
             transport,
@@ -216,6 +267,7 @@ where
     /// Construct a Layer that will send RFC5424-compliant messages via transport `transport`
     pub fn with_transport(transport: T) -> Self {
         Layer {
+            log_internal_errors: true,
             syslog_formatter: Rfc5424::default(),
             tracing_formatter: TrivialTracingFormatter::default(),
             transport,
@@ -226,6 +278,7 @@ where
     /// Construct a Layer that will send RFC5424-compliant messages via transport `transport`
     pub fn with_transport_and_syslog_formatter(transport: T, formatter: Rfc5424) -> Self {
         Layer {
+            log_internal_errors: true,
             syslog_formatter: formatter,
             tracing_formatter: TrivialTracingFormatter::default(),
             transport,
@@ -284,8 +337,10 @@ where
                     Ok(())
                 }
             })
-            .unwrap_or_else(|_err| {
-                ::tracing::error!("tracing-subscriber failed");
+            .unwrap_or_else(|err| {
+                if self.log_internal_errors {
+                    eprintln!("tracing-rfc-5424::layer::Layer error: {err}");
+                }
             })
     }
 }
@@ -653,5 +708,76 @@ mod smoke {
             j - i - 1 <= 6,
             "Fractional seconds should not exceed 6 digits"
         );
+    }
+}
+
+// Left over from diagnosing https://github.com/sp1ff/syslog-tracing/issues/17 a bit. Leaving it for
+// now, but it should probably become an integration test.
+#[cfg(test)]
+mod issue_17_tests {
+    use std::{error::Error as StdError, fmt::Display};
+
+    use tracing::{Event, Subscriber};
+    use tracing_subscriber::{
+        Registry,
+        layer::{Context, SubscriberExt},
+        registry::LookupSpan,
+    };
+
+    use crate::{facility::Level, tracing::TracingFormatter};
+
+    use super::*;
+
+    // I want a `TracingFormatter` implementation that just fails.
+    struct NullTraceFormatter;
+
+    // For that, we'll need an error type
+    #[derive(Clone, Debug)]
+    struct NullTraceFormatError;
+
+    impl Display for NullTraceFormatError {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            write!(f, "{}", "NullTraceFormatter always fails")
+        }
+    }
+
+    impl StdError for NullTraceFormatError {}
+
+    impl<S> TracingFormatter<S> for NullTraceFormatter
+    where
+        S: Subscriber + for<'a> LookupSpan<'a>,
+    {
+        type Error = NullTraceFormatError;
+
+        // Just fail on any invocation
+        fn on_event(
+            &self,
+            _: &Event<'_>,
+            _: Context<'_, S>,
+        ) -> StdResult<Option<(String, Level)>, Self::Error> {
+            Err(NullTraceFormatError)
+        }
+    }
+
+    #[test]
+    fn null_format_test() {
+        // Make a `Layer` instance using my `NullTraceFormatter`
+        let layer: Layer<Registry, Rfc5424, NullTraceFormatter, UnixSocket> = Layer::new(
+            Rfc5424::default(),
+            NullTraceFormatter,
+            UnixSocket::try_default().expect("/dev/log expected"),
+        );
+
+        // Build a subscriber using this layer
+        let subscriber = Registry::default().with(layer);
+
+        // Now, install this subscriber thread-locally,
+        let _guard = tracing::subscriber::set_default(subscriber);
+
+        // and force an event through it-- this should produce output on stderr.
+        tracing::info!("Hello, world!");
+
+        // Un-comment to see this, since libtest will only print stderr on test failure.
+        // assert_eq!(1 + 1, 3);
     }
 }

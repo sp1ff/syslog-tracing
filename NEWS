@@ -1,5 +1,10 @@
 syslog-tracing News -- history of user-visible changes         -*- outline -*-
 
+* UNRELEASED
+
+** Bug fixes
+
+*** fix #17: Connection refused error hidden behind general error
 * 0.2 builds
 
 ** 0.2.1 build
