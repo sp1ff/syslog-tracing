@@ -345,6 +345,74 @@ where
     }
 }
 
+pub struct Builder<S, F1, F2, T>
+where
+    S: tracing::Subscriber + for<'a> tracing_subscriber::registry::LookupSpan<'a>,
+    F1: SyslogFormatter,
+    F2: TracingFormatter<S>,
+    T: Transport<F1>,
+{
+    layer: Layer<S, F1, F2, T>,
+}
+
+impl<S, F1, F2, T> Builder<S, F1, F2, T>
+where
+    S: tracing::Subscriber + for<'a> tracing_subscriber::registry::LookupSpan<'a>,
+    F1: SyslogFormatter,
+    F2: TracingFormatter<S>,
+    T: Transport<F1>,
+{
+    pub fn build(self) -> Layer<S, F1, F2, T> {
+        self.layer
+    }
+    pub fn try_default() -> Result<Builder<S, Rfc5424, TrivialTracingFormatter, UnixSocket>> {
+        Ok(Builder {
+            layer: Layer::<S, Rfc5424, TrivialTracingFormatter, UnixSocket>::try_default()?,
+        })
+    }
+    pub fn with_log_internal_errors(self, log_internal_errors: bool) -> Builder<S, F1, F2, T> {
+        Self {
+            layer: Layer {
+                log_internal_errors,
+                ..self.layer
+            },
+        }
+    }
+    pub fn with_syslog_formatter_and_transport<F, T1>(
+        self,
+        fmt: F,
+        transport: T1,
+    ) -> Builder<S, F, F2, T1>
+    where
+        F: SyslogFormatter,
+        T1: Transport<F>,
+    {
+        Builder {
+            layer: Layer {
+                log_internal_errors: self.layer.log_internal_errors,
+                syslog_formatter: fmt,
+                tracing_formatter: self.layer.tracing_formatter,
+                transport,
+                subscriber_type: std::marker::PhantomData,
+            },
+        }
+    }
+    pub fn with_tracing_formatter<F>(self, fmt: F) -> Builder<S, F1, F, T>
+    where
+        F: TracingFormatter<S>,
+    {
+        Builder {
+            layer: Layer {
+                log_internal_errors: self.layer.log_internal_errors,
+                syslog_formatter: self.layer.syslog_formatter,
+                tracing_formatter: fmt,
+                transport: self.layer.transport,
+                subscriber_type: std::marker::PhantomData,
+            },
+        }
+    }
+}
+
 #[cfg(test)]
 mod smoke {
 
@@ -779,5 +847,42 @@ mod issue_17_tests {
 
         // Un-comment to see this, since libtest will only print stderr on test failure.
         // assert_eq!(1 + 1, 3);
+    }
+}
+
+#[cfg(test)]
+mod test_builder {
+
+    use std::convert::Infallible;
+
+    use tracing_subscriber::Registry;
+
+    use super::*;
+
+    struct NullTransport<F: SyslogFormatter> {
+        _phantom: std::marker::PhantomData<F>,
+    }
+
+    impl<F: SyslogFormatter> Transport<F> for NullTransport<F> {
+        type Error = Infallible;
+
+        fn send(&self, _: F::Output) -> StdResult<(), Self::Error> {
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn test() {
+        let _layer =
+            Builder::<Registry, Rfc5424, TrivialTracingFormatter, UnixSocket>::try_default()
+                .expect("/dev/log expected")
+                .with_log_internal_errors(false)
+                .with_syslog_formatter_and_transport(
+                    Rfc5424::default(),
+                    NullTransport::<Rfc5424> {
+                        _phantom: std::marker::PhantomData,
+                    },
+                )
+                .build();
     }
 }
