@@ -1,17 +1,17 @@
 syslog-tracing News -- history of user-visible changes         -*- outline -*-
 
-* UNRELEASED
-
-** User-visible changes
-
-*** intros `tracing_rfc_5424::layer::Builder`
-
-...a builder for `Layer` instances
-** Bug fixes
-
-*** fix #17: Connection refused error hidden behind general error
 * 0.2 builds
 
+** 0.2.2 build
+
+*** User-visible changes
+
+**** intros `tracing_rfc_5424::layer::Builder`
+
+...a builder for `Layer` instances
+*** Bug fixes
+
+**** fix #17: Connection refused error hidden behind general error
 ** 0.2.1 build
 
 *** Bug fixes

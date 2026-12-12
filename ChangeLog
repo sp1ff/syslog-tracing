@@ -1,3 +1,145 @@
+2026-12-12  Michael Herstine  <sp1ff@pobox.com>
+
+	Cut release 0.2.2
+
+	Update copyrights throughout
+
+	Add a `Layer` builder
+	for easier customization of attributes.
+
+2026-12-12  Michael  <sp1ff@pobox.com>
+
+	Merge pull request #21 from sp1ff/dependabot/cargo/hostname-0.4.2
+	Update hostname requirement from 0.3.1 to 0.4.2
+
+2026-12-12  dependabot[bot]  <49699333+dependabot[bot]@users.noreply.github.com>
+
+	Update hostname requirement from 0.3.1 to 0.4.2
+	Updates the requirements on [hostname](https://github.com/djc/hostname) to permit the latest version.
+	- [Release notes](https://github.com/djc/hostname/releases)
+	- [Commits](https://github.com/djc/hostname/compare/v0.3.1...v0.4.2)
+
+	---
+	updated-dependencies:
+	- dependency-name: hostname
+	  dependency-version: 0.4.2
+	  dependency-type: direct:production
+	...
+
+2026-12-12  Michael  <sp1ff@pobox.com>
+
+	Merge pull request #20 from sp1ff/dependabot/cargo/local-ip-address-0.6.13
+	Update local-ip-address requirement from 0.4.5 to 0.6.13
+
+	Merge pull request #19 from sp1ff/dependabot/cargo/syslog_rfc5424-0.11
+	Update syslog_rfc5424 requirement from 0.9 to 0.11
+
+	Merge pull request #18 from sp1ff/dependabot/github_actions/actions/checkout-7
+	Bump actions/checkout from 3 to 7
+
+2026-12-12  dependabot[bot]  <49699333+dependabot[bot]@users.noreply.github.com>
+
+	Update syslog_rfc5424 requirement from 0.9 to 0.11
+	Updates the requirements on [syslog_rfc5424](https://github.com/Roguelazer/rust-syslog-rfc5424) to permit the latest version.
+	- [Release notes](https://github.com/Roguelazer/rust-syslog-rfc5424/releases)
+	- [Changelog](https://github.com/Roguelazer/rust-syslog-rfc5424/blob/main/CHANGES.md)
+	- [Commits](https://github.com/Roguelazer/rust-syslog-rfc5424/compare/v0.9.0...v0.11.0)
+
+	---
+	updated-dependencies:
+	- dependency-name: syslog_rfc5424
+	  dependency-version: 0.11.0
+	  dependency-type: direct:production
+	...
+
+2026-12-12  Michael Herstine  <sp1ff@pobox.com>
+
+	Log `Layer` errors to stderr.
+	Following in the style of
+	https://github.com/tokio-rs/tracing/pull/2102, add a
+	`log_internal_errors` flag to our `Layer` implementation, and, on
+	failure, and if that's set, write to stderr via `eprintln!()`.
+
+	Pre-merge documentation
+
+2026-12-05  dependabot[bot]  <49699333+dependabot[bot]@users.noreply.github.com>
+
+	Update local-ip-address requirement from 0.4.5 to 0.6.13
+	Updates the requirements on [local-ip-address](https://github.com/LeoBorai/local-ip-address) to permit the latest version.
+	- [Release notes](https://github.com/LeoBorai/local-ip-address/releases)
+	- [Changelog](https://github.com/LeoBorai/local-ip-address/blob/main/CHANGELOG.md)
+	- [Commits](https://github.com/LeoBorai/local-ip-address/compare/v0.4.5...v0.6.13)
+
+	---
+	updated-dependencies:
+	- dependency-name: local-ip-address
+	  dependency-version: 0.6.13
+	  dependency-type: direct:production
+	...
+
+2026-12-05  dependabot[bot]  <49699333+dependabot[bot]@users.noreply.github.com>
+
+	Bump actions/checkout from 3 to 7
+	Bumps [actions/checkout](https://github.com/actions/checkout) from 3 to 7.
+	- [Release notes](https://github.com/actions/checkout/releases)
+	- [Changelog](https://github.com/actions/checkout/blob/main/CHANGELOG.md)
+	- [Commits](https://github.com/actions/checkout/compare/v3...v7)
+
+	---
+	updated-dependencies:
+	- dependency-name: actions/checkout
+	  dependency-version: '7'
+	  dependency-type: direct:production
+	  update-type: version-update:semver-major
+	...
+
+2026-12-05  Michael Herstine  <sp1ff@pobox.com>
+
+	Add Dependabot, clean-up the CI workflow
+
+2026-12-04  Michael Herstine  <sp1ff@pobox.com>
+
+	Remove unused dependencies
+
+	Update to edition 2024
+
+	Workspace hygiene.
+	Mark the test crate as `publish = false`, move shared dependencies up
+	into the workspace `Cargo.toml`.
+
+2026-02-12  Michael Herstine  <sp1ff@pobox.com>
+
+	`deranged` 0.5.6 requires rustc 1.85.0 or better.
+
+2026-02-11  Michael Herstine  <sp1ff@pobox.com>
+
+	Remove tag generation.
+	`rusty-tags` now requires the 2024 Rust edition, which I'd prefer
+	not to use, yet. Tagfiles seem a bit antiquated in an age of
+	language servers, so I'm just removing them all.
+
+2026-01-30  Michael Herstine  <sp1ff@pobox.com>
+
+	Fix the CI workflow.
+	`time` (a test-rfc-5424 dependency) recently released 0.3.46, which
+	requires rust 1.88.0 or better. Rust 1.88.0 was released June 26,
+	2025, and I prefer to let it go at least a year without some
+	compelling reason).
+
+	Since this is a test dependency, I'll explicitly require `time`
+	< 0.3.46, for now.
+
+	Also, fix a bug in `ci.yml` where I forgot to install ripgrep.
+
+2026-01-14  Michael Herstine  <sp1ff@pobox.com>
+
+	Fix CI.
+	    - time@0.3.45 requires rustc 1.83.0
+	    - time-core@0.1.7 requires rustc 1.83.0
+
+	rustc 1.83 was released 2024-11-28, so by upgrading my "pinned"
+	version, I'm still supporting rust releases back over a year.
+
 2026-01-10  Michael Herstine  <sp1ff@pobox.com>
 
 	Cut release 0.2.1
